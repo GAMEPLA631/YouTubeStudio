@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Studio — Analytics & Research | Game Plus 631 Corp.</title>
+  <style>
+    :root {
+      --bg-base: #0a0a0c;
+      --bg-sidebar: #111114;
+      --bg-surface: #18181d;
+      --bg-surface-2: #212128;
+      --bg-surface-hover: #292933;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f5f5f7;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+
+      /* YouTube Studio palette (bez dúhy) */
+      --yt-red: #ff0033;
+      --yt-red-soft: rgba(255, 0, 51, 0.14);
+      --yt-blue: #3ea6ff;
+      --yt-blue-soft: rgba(62, 166, 255, 0.14);
+      --yt-green: #2ba640;
+      --yt-green-soft: rgba(43, 166, 64, 0.14);
+      --yt-amber: #f5b942;
+      --yt-amber-soft: rgba(245, 185, 66, 0.14);
+      --yt-silver: #cbd5e1;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --shadow-card: 0 12px 40px rgba(0, 0, 0, 0.45);
+      --sidebar-w: 256px;
+      --topbar-h: 64px;
+      --transition: 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: "Inter", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Abstraktné dizajnové pozadie (tmavé, bez dúhy) */
+    .abstract-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .abstract-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(circle at 50% 25%, black 20%, transparent 80%);
+    }
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.28;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .glow-orb.red {
+      width: 520px; height: 520px;
+      background: radial-gradient(circle, #ff0033, transparent 70%);
+      top: -180px; left: 10%;
+    }
+    .glow-orb.blue {
+      width: 480px; height: 480px;
+      background: radial-gradient(circle, #1e6fd9, transparent 70%);
+      bottom: -160px; right: 6%;
+      animation-delay: -6s;
+    }
+    .glow-orb.slate {
+      width: 360px; height: 360px;
+      background: radial-gradient(circle, #525261, transparent 70%);
+      top: 40%; right: 32%;
+      opacity: 0.16;
+      animation-delay: -11s;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 28px) scale(1.08); }
+    }
+
+    /* ================= INTRO OVERLAY ================= */
+    #introOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 45%, #16161d 0%, #070709 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.7s ease, visibility 0.7s ease, transform 0.7s ease;
+    }
+    #introOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .intro-rings {
+      position: absolute;
+      width: 460px;
+      height: 460px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 0, 51, 0.14);
+      animation: ringPulse 3s ease-out infinite;
+    }
+    .intro-rings:nth-child(2) {
+      width: 660px;
+      height: 660px;
+      border-color: rgba(62, 166, 255, 0.08);
+      animation-delay: 0.6s;
+    }
+    @keyframes ringPulse {
+      0% { transform: scale(0.86); opacity: 0.7; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+    .intro-logo-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      z-index: 2;
+      text-align: center;
+      padding: 20px;
+    }
+    .intro-icon {
+      width: 96px;
+      height: 68px;
+      background: linear-gradient(145deg, #ff1744, #cc0029);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 60px rgba(255, 0, 51, 0.55), inset 0 1px 0 rgba(255,255,255,0.35);
+      animation: introPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    @keyframes introPop {
+      0% { transform: scale(0.4) rotate(-8deg); opacity: 0; }
+      70% { transform: scale(1.06) rotate(1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .intro-icon svg {
+      width: 36px;
+      height: 36px;
+      fill: #fff;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.25));
+    }
+    .intro-title {
+      font-size: clamp(28px, 4.5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 0%, #a1a1aa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeSlideUp 0.7s 0.35s forwards;
+    }
+    .intro-title span {
+      background: linear-gradient(180deg, #ff335c 0%, #d9002b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .intro-sub {
+      color: var(--text-secondary);
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: fadeSlideUp 0.7s 0.55s forwards;
+    }
+    @keyframes fadeSlideUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .intro-progress {
+      width: 260px;
+      height: 3px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .intro-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--yt-red), #ff5a7a);
+      box-shadow: 0 0 12px var(--yt-red);
+      animation: loadBar 2.5s ease-in-out forwards;
+    }
+    @keyframes loadBar {
+      0% { width: 0%; }
+      60% { width: 78%; }
+      100% { width: 100%; }
+    }
+    .intro-skip {
+      position: absolute;
+      bottom: 32px;
+      right: 32px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 10px 18px;
+      border-radius: 99px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: var(--transition);
+      z-index: 3;
+    }
+    .intro-skip:hover {
+      background: rgba(255,255,255,0.12);
+      color: var(--text-primary);
+    }
+
+    /* ================= APP LAYOUT ================= */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: rgba(17, 17, 20, 0.88);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 100;
+      transition: transform var(--transition);
+    }
+    .brand {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-icon {
+      width: 34px;
+      height: 24px;
+      background: var(--yt-red);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(255,0,51,0.45);
+      flex-shrink: 0;
+    }
+    .brand-icon svg { width: 14px; height: 14px; fill: #fff; }
+    .brand-text {
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand-text small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: -1px;
+    }
+
+    .sidebar-profile {
+      padding: 20px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .profile-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #272730, #121216);
+      border: 2px solid var(--yt-red);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 22px;
+      color: #fff;
+      box-shadow: 0 0 24px rgba(255,0,51,0.28);
+      margin-bottom: 10px;
+    }
+    .profile-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .profile-role {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .nav-list {
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: left;
+      width: 100%;
+    }
+    .nav-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      flex-shrink: 0;
+    }
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.06);
+      color: var(--text-primary);
+    }
+    .nav-btn.active {
+      background: var(--yt-red-soft);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--yt-red);
+    }
+    .nav-btn.active svg {
+      stroke: var(--yt-red);
+    }
+
+    .sidebar-footer {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--yt-green);
+      margin-right: 6px;
+      box-shadow: 0 0 8px var(--yt-green);
+    }
+    .status-dot.amber {
+      background: var(--yt-amber);
+      box-shadow: 0 0 8px var(--yt-amber);
+    }
+
+    /* Main Content */
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      height: var(--topbar-h);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(10, 10, 12, 0.78);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      gap: 16px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .menu-toggle {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: #fff;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+    .page-title {
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons & Badges */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ff0033, #cc0029);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(255, 0, 51, 0.35);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #ff2450, #e0002e);
+      box-shadow: 0 6px 26px rgba(255, 0, 51, 0.5);
+    }
+    .btn-blue {
+      background: var(--yt-blue-soft);
+      border-color: rgba(62, 166, 255, 0.35);
+      color: var(--yt-blue);
+    }
+    .btn-blue:hover {
+      background: rgba(62, 166, 255, 0.22);
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .badge-red { background: var(--yt-red-soft); color: #ff5c7c; border: 1px solid rgba(255,0,51,0.28); }
+    .badge-blue { background: var(--yt-blue-soft); color: #70bdff; border: 1px solid rgba(62,166,255,0.28); }
+    .badge-green { background: var(--yt-green-soft); color: #56d66d; border: 1px solid rgba(43,166,64,0.28); }
+    .badge-amber { background: var(--yt-amber-soft); color: #f8cd6c; border: 1px solid rgba(245,185,66,0.28); }
+    .badge-gray { background: rgba(255,255,255,0.07); color: var(--text-secondary); border: 1px solid var(--border); }
+
+    /* Views */
+    .content {
+      padding: 26px 28px 60px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .tab-panel {
+      display: none;
+      animation: panelIn 0.35s ease;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+      position: relative;
+      background: linear-gradient(125deg, #1b1116 0%, #161822 55%, #12151c 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+    .hero-banner::after {
+      content: "";
+      position: absolute;
+      right: -60px;
+      top: -60px;
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(255,0,51,0.22), transparent 65%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .hero-banner-inner {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .hero-banner h2 {
+      font-size: clamp(20px, 2.5vw, 27px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .hero-banner p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      max-width: 720px;
+      line-height: 1.55;
+    }
+
+    /* Grid & Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: rgba(24, 24, 29, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      transition: border-color var(--transition), transform var(--transition);
+    }
+    .card:hover {
+      border-color: var(--border-strong);
+    }
+    .kpi-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent, var(--yt-red)), transparent);
+    }
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 6px;
+    }
+    .kpi-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .progress-track {
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .grid-2-1 {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Segmented toggle */
+    .seg-group {
+      display: inline-flex;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 3px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .seg-btn.active {
+      background: var(--bg-surface-hover);
+      color: #fff;
+    }
+
+    /* Charts */
+    .chart-box {
+      width: 100%;
+      min-height: 290px;
+      position: relative;
+    }
+    .chart-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .donut-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .legend-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+    }
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* Arena / Comparator */
+    .arena-selectors {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+    .selector-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+    .selector-card label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .vs-pill {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--yt-red), #9e0020);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 28px rgba(255,0,51,0.4);
+    }
+    select, input[type="text"], input[type="number"], input[type="password"] {
+      width: 100%;
+      background: #101014;
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    select:focus, input:focus {
+      border-color: var(--yt-blue);
+      box-shadow: 0 0 0 3px rgba(62, 166, 255, 0.14);
+    }
+
+    .compare-row {
+      margin-bottom: 18px;
+    }
+    .compare-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+      font-size: 13px;
+    }
+    .compare-val {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      min-width: 90px;
+    }
+    .compare-val.right { text-align: right; }
+    .compare-label {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .dual-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      height: 10px;
+    }
+    .bar-half {
+      background: rgba(255,255,255,0.07);
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-half.left { justify-content: flex-end; }
+    .bar-inner {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Assistant Panel */
+    .assistant-card {
+      background: linear-gradient(145deg, rgba(24, 26, 36, 0.96), rgba(16, 16, 22, 0.96));
+      border: 1px solid rgba(62, 166, 255, 0.3);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(62, 166, 255, 0.15);
+    }
+    .assistant-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .assistant-orb {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #3ea6ff, #1558b0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(62, 166, 255, 0.4);
+      flex-shrink: 0;
+    }
+    .winner-banner {
+      background: rgba(43, 166, 64, 0.12);
+      border: 1px solid rgba(43, 166, 64, 0.32);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .assistant-text {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #e4e4e7;
+    }
+    .assistant-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .assistant-reply {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border-left: 3px solid var(--yt-blue);
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-primary);
+    }
+
+    /* Network Map */
+    .network-svg-wrap {
+      background: #101015;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      overflow: hidden;
+    }
+    .flow-line {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.4s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    .net-node { cursor: pointer; transition: transform 0.2s ease; }
+    .net-node:hover rect { stroke: #fff; stroke-width: 2; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+    th, td {
+      text-align: left;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    th {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+    tr:hover td {
+      background: rgba(255,255,255,0.025);
+    }
+    .channel-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .mini-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #272730;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+    }
+    .mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Form grids */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .form-field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .api-result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .api-channel-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 500;
+      background: #1f2029;
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--yt-green);
+      color: #fff;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.6);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition);
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast.error {
+      border-left-color: var(--yt-red);
+    }
+
+    .info-note {
+      background: rgba(62, 166, 255, 0.08);
+      border: 1px solid rgba(62, 166, 255, 0.25);
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 13px;
+      color: #cfe8ff;
+      line-height: 1.5;
+    }
+    .muted { color: var(--text-secondary); font-size: 13px; }
+    .mb-16 { margin-bottom: 16px; }
+    .mt-12 { margin-top: 12px; }
+    .flex-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2-1, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-area { margin-left: 0; }
+      .menu-toggle { display: inline-flex; }
+      .topbar { padding: 0 16px; }
+      .content { padding: 18px 16px 48px; }
+      .arena-selectors { grid-template-columns: 1fr; justify-items: stretch; }
+      .vs-pill { margin: 0 auto; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .topbar-actions .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Abstraktné geometrické pozadie -->
+  <div class="abstract-bg">
+    <div class="glow-orb red"></div>
+    <div class="glow-orb blue"></div>
+    <div class="glow-orb slate"></div>
+  </div>
+
+  <!-- ================= YOUTUBE STUDIO INTRO ================= -->
+  <div id="introOverlay">
+    <div class="intro-rings"></div>
+    <div class="intro-rings"></div>
+    <div class="intro-logo-wrap">
+      <div class="intro-icon">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="intro-title">YouTube <span>Studio</span></div>
+      <div class="intro-sub">Analytics Research • GrooveVortex • Game Plus 631 Corp.</div>
+      <div class="intro-progress">
+        <div class="intro-progress-bar" id="introProgressBar"></div>
+      </div>
+    </div>
+    <button class="intro-skip" id="skipIntroBtn">Preskočiť intro →</button>
+  </div>
+
+  <!-- ================= APP SHELL ================= -->
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+        <div class="brand-text">
+          Studio Pro
+          <small>Game Plus 631 Corp.</small>
+        </div>
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="profile-avatar">GV</div>
+        <div class="profile-name">Kristián Stareček</div>
+        <div class="profile-role">GrooveVortex &amp; Kráľ hororoviek</div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="overview">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Prehľad štatistík
+        </button>
+        <button class="nav-btn" data-tab="compare">
+          <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          Porovnanie &amp; Asistent
+        </button>
+        <button class="nav-btn" data-tab="network">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 16.5L15.4 7.5M9 18h6"/></svg>
+          Vzťahy &amp; Databáza
+        </button>
+        <button class="nav-btn" data-tab="api">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          YouTube API &amp; Videá
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Nastavenia &amp; Export
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div><span class="status-dot" id="apiStatusDot"></span><span id="apiStatusText">Vlastný výskum aktívny</span></div>
+        <div style="margin-top:4px;">Databáza: YouTube • GrooveVortex • Game Plus 631 Corporation</div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+          <div class="page-title" id="pageTitle">Prehľad štatistík kanála</div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn hide-sm" id="replayIntroBtn">▶ Intro</button>
+          <button class="btn btn-blue" data-jump="api">＋ Pridať YouTubera</button>
+          <button class="btn btn-primary" data-jump="compare">⚖ Porovnať</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ========== TAB 1: OVERVIEW ========== -->
+        <section class="tab-panel active" id="tab-overview">
+          <div class="hero-banner">
+            <div class="hero-banner-inner">
+              <div>
+                <div class="flex-row mb-16" style="margin-bottom:10px;">
+                  <span class="badge badge-red">● Vlastný výskum publika</span>
+                  <span class="badge badge-blue">Game Plus 631 Corporation</span>
+                  <span class="badge badge-gray">Sieť Kristiána Starečka</span>
+                </div>
+                <h2>Analytický report: GrooveVortex, Kráľ hororoviek &amp; BossinBa TV</h2>
+                <p>
+                  Komplexné porovnanie divákov, fanúšikov a úrovní úspechu podľa vlastného výskumu databázy YouTube, GrooveVortex a Game Plus 631 Corporation.
+                  <strong>GrooveVortex</strong> dominuje na úrovni <strong>1522</strong>, legendárne staré zablokované kanály pod <strong>Kráľom hororoviek</strong> držia <strong>99 % z úrovne 180</strong>,
+                  zatiaľ čo súper <strong>BossinBa TV (boosingbasstv / Electric Energy)</strong> dosahuje približne <strong>25 %</strong> vlastnej komunity.
+                </p>
+              </div>
+              <button class="btn btn-primary" data-jump="compare">Otvoriť Asistenta &amp; Víťaza →</button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="kpi-grid">
+            <div class="card kpi-card" style="--accent: var(--yt-red);">
+              <div class="kpi-header">
+                <span class="kpi-label">GrooveVortex</span>
+                <span class="badge badge-red">#1 Líder</span>
+              </div>
+              <div class="kpi-value">Úr. 1522</div>
+              <div class="kpi-sub">Najvyšší celkový úspech všetkých kanálov • Kristián Stareček</div>
+              <div class="progress-track"><div class="progress-fill" style="width:100%; background: var(--yt-red);"></div></div>
+            </div>
+
+            <div class="card kpi-card" style="--accent: var(--yt-amber);">
+              <div class="kpi-header">
+                <span class="kpi-label">Kráľ hororoviek</span>
+                <span class="badge badge-amber">Legacy</span>
+              </div>
+              <div class="kpi-value">99 %</div>
+              <div class="kpi-sub">Úroveň 180 • Najväčšie publikum zo starých zablokovaných kanálov</div>
+              <div class="progress-track"><div class="progress-fill" style="width:99%; background: var(--yt-amber);"></div></div>
+            </div>
+
+            <div class="card kpi-card" style="--accent: var(--yt-blue);">
+              <div class="kpi-header">
+                <span class="kpi-label">BossinBa TV</span>
+                <span class="badge badge-blue">Súper</span>
+              </div>
+              <div class="kpi-value">~25 %</div>
+              <div class="kpi-sub">boosingbasstv / Electric Energy • Štandardná komunita, malý kanál</div>
+              <div class="progress-track"><div class="progress-fill" style="width:25%; background: var(--yt-blue);"></div></div>
+            </div>
+
+            <div class="card kpi-card" style="--accent: var(--yt-green);">
+              <div class="kpi-header">
+                <span class="kpi-label">Sledované kanály</span>
+                <span class="badge badge-green">Live &amp; Výskum</span>
+              </div>
+              <div class="kpi-value" id="totalChannelsKpi">3</div>
+              <div class="kpi-sub">Pridajte kohokoľvek z YouTube cez API alebo manuálny vstup</div>
+              <div class="progress-track"><div class="progress-fill" style="width:72%; background: var(--yt-green);"></div></div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Porovnanie výkonu a úrovní publika</div>
+                  <div class="card-subtitle">Interaktívny prehľad všetkých kanálov v databáze</div>
+                </div>
+                <div class="seg-group" id="chartMetricToggle">
+                  <button class="seg-btn active" data-metric="audiencePct">Sila publika (%)</button>
+                  <button class="seg-btn" data-metric="level">Úroveň (Level)</button>
+                </div>
+              </div>
+              <div class="chart-box" id="mainBarChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Pôvod publika: BossinBa TV</div>
+                  <div class="card-subtitle">Electric Energy — prekryv s kanálmi Kristiána Starečka</div>
+                </div>
+              </div>
+              <div class="donut-wrap">
+                <div id="overlapDonut" style="width:210px;height:210px;"></div>
+                <div class="legend-list">
+                  <div class="legend-item">
+                    <div class="legend-left"><span class="legend-dot" style="background:var(--yt-amber);"></span>Z Kráľa hororoviek</div>
+                    <strong>42 %</strong>
+                  </div>
+                  <div class="legend-item">
+                    <div class="legend-left"><span class="legend-dot" style="background:var(--yt-red);"></span>Z GrooveVortex</div>
+                    <strong>33 %</strong>
+                  </div>
+                  <div class="legend-item">
+                    <div class="legend-left"><span class="legend-dot" style="background:var(--yt-blue);"></span>Vlastná komunita (BossinBa TV)</div>
+                    <strong>25 %</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Growth Trend & Assistant Quick Summary -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Krivka vplyvu a rastu úspechu</div>
+                  <div class="card-subtitle">Od starých zablokovaných kanálov po dominanciu GrooveVortex</div>
+                </div>
+                <span class="badge badge-gray">Model 1–12</span>
+              </div>
+              <div class="chart-box" id="trendLineChart" style="min-height:240px;"></div>
+            </div>
+
+            <div class="assistant-card">
+              <div class="assistant-head">
+                <div class="assistant-orb">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2h1a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
+                </div>
+                <div>
+                  <div class="card-title">Rýchly verdikt Asistenta</div>
+                  <div class="card-subtitle">Automatické vyhodnotenie vlastného výskumu</div>
+                </div>
+              </div>
+              <div class="winner-banner">
+                <div>
+                  <div style="font-size:11px;color:#56d66d;text-transform:uppercase;font-weight:700;">Celkový víťaz ekosystému</div>
+                  <div style="font-size:20px;font-weight:800;">🏆 GrooveVortex (Úroveň 1522)</div>
+                </div>
+                <span class="badge badge-green">Dominancia</span>
+              </div>
+              <p class="assistant-text">
+                Podľa analýzy má <strong>GrooveVortex</strong> jednoznačne najvyšší celkový úspech a dosahuje <strong>úroveň 1522</strong>.
+                <strong>Kráľ hororoviek</strong> si udržiava historicky najsilnejšie jadro zo starých zablokovaných kanálov (<strong>99 % z úrovne 180</strong>) a svojou podporou posilnil tak GrooveVortex, ako aj <strong>BossinBa TV / boosingbasstv (Electric Energy)</strong>.
+                Ten síce vybudoval štandardnú komunitu na úrovni <strong>25 %</strong>, no stále ide o malý kanál výrazne závislý od publika oboch hlavných kanálov Kristiána Starečka.
+              </p>
+              <div class="mt-12">
+                <button class="btn btn-blue btn-sm" data-jump="compare">Spustiť duel ľubovoľných kanálov →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 2: COMPARE & ASSISTANT ========== -->
+        <section class="tab-panel" id="tab-compare">
+          <div class="card mb-16">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Porovnávacia aréna YouTuberov</div>
+                <div class="card-subtitle">Vyberte si akékoľvek dva kanály z výskumu, manuálne pridané alebo načítané priamo cez YouTube API</div>
+              </div>
+              <button class="btn btn-sm" id="swapBtn">⇄ Vymeniť strany</button>
+            </div>
+
+            <div class="arena-selectors">
+              <div class="selector-card">
+                <label for="selectA">Kanál A (červený roh)</label>
+                <select id="selectA"></select>
+                <div class="mt-12 flex-row" id="metaA"></div>
+              </div>
+              <div class="vs-pill">VS</div>
+              <div class="selector-card">
+                <label for="selectB">Kanál B (modrý roh)</label>
+                <select id="selectB"></select>
+                <div class="mt-12 flex-row" id="metaB"></div>
+              </div>
+            </div>
+
+            <div id="compareBarsContainer"></div>
+          </div>
+
+          <div class="assistant-card">
+            <div class="assistant-head">
+              <div class="assistant-orb">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8 5.8 21.3l2.4-7.4L2 9.4h7.6z"/></svg>
+              </div>
+              <div>
+                <div class="card-title">Asistent hodnotenia publika a víťaza</div>
+                <div class="card-subtitle">Porovnáva úroveň, silu publika, fanúšikov a reálne YouTube API štatistiky</div>
+              </div>
+            </div>
+            <div id="assistantVerdictBox"></div>
+            <div class="assistant-chips">
+              <button class="btn btn-sm" data-ask="winner">🏆 Kto vyhral a prečo?</button>
+              <button class="btn btn-sm" data-ask="fans">👥 Kto má väčšie publikum &amp; fanúšikov?</button>
+              <button class="btn btn-sm" data-ask="overlap">🔗 Ako spolu súvisí publikum?</button>
+              <button class="btn btn-sm" data-ask="level">📈 Čo znamenajú úrovne 180 a 1522?</button>
+            </div>
+            <div class="assistant-reply" id="assistantReplyBox" style="display:none;"></div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 3: NETWORK & DATABASE ========== -->
+        <section class="tab-panel" id="tab-network">
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Mapa podpory a presunu publika</div>
+                  <div class="card-subtitle">Kliknite na uzol kanála pre zobrazenie detailného profilu</div>
+                </div>
+                <span class="badge badge-red">Animovaný tok divákov</span>
+              </div>
+              <div class="network-svg-wrap">
+                <svg viewBox="0 0 760 320" width="100%" height="auto">
+                  <defs>
+                    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff0033"/>
+                    </marker>
+                    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3ea6ff"/>
+                    </marker>
+                  </defs>
+
+                  <!-- Network container outline for Kristián Stareček -->
+                  <rect x="28" y="24" width="430" height="270" rx="20" fill="rgba(255,0,51,0.04)" stroke="rgba(255,0,51,0.28)" stroke-dasharray="6 6"/>
+                  <text x="48" y="50" fill="#ff5c7c" font-size="11" font-weight="700" letter-spacing="1.2">SIEŤ KRISTIÁNA STAREČKA</text>
+
+                  <!-- Edges -->
+                  <path d="M 210 120 C 260 120, 260 198, 250 198" stroke="none" fill="none"/>
+                  <line x1="196" y1="128" x2="256" y2="205" stroke="#ff0033" stroke-width="3" class="flow-line" marker-end="url(#arrowRed)"/>
+                  <text x="190" y="182" fill="#f5b942" font-size="11" font-weight="600">podpora</text>
+
+                  <path d="M 232 104 Q 420 55 524 128" fill="none" stroke="#3ea6ff" stroke-width="2.5" class="flow-line" marker-end="url(#arrowBlue)"/>
+                  <text x="355" y="76" fill="#70bdff" font-size="11" font-weight="600">podpora &amp; presun publika</text>
+
+                  <path d="M 418 228 Q 485 228 528 178" fill="none" stroke="#ff0033" stroke-width="2.5" class="flow-line" marker-end="url(#arrowRed)"/>
+                  <text x="458" y="232" fill="#ff8ba1" font-size="11" font-weight="600">cudzie publikum</text>
+
+                  <!-- Node 1: Kráľ hororoviek -->
+                  <g class="net-node" data-node="kral">
+                    <rect x="52" y="78" width="180" height="72" rx="14" fill="#1e1c16" stroke="#f5b942" stroke-width="1.6"/>
+                    <text x="68" y="106" fill="#f5f5f7" font-size="14" font-weight="800">Kráľ hororoviek</text>
+                    <text x="68" y="126" fill="#f8cd6c" font-size="12" font-weight="600">99 % • Úroveň 180</text>
+                    <text x="68" y="141" fill="#a1a1aa" font-size="10">Staré zablokované kanály</text>
+                  </g>
+
+                  <!-- Node 2: GrooveVortex -->
+                  <g class="net-node" data-node="groovevortex">
+                    <rect x="242" y="196" width="186" height="76" rx="14" fill="#231318" stroke="#ff0033" stroke-width="2"/>
+                    <text x="258" y="224" fill="#fff" font-size="15" font-weight="800">🏆 GrooveVortex</text>
+                    <text x="258" y="245" fill="#ff5c7c" font-size="12" font-weight="700">100 % • Úroveň 1522</text>
+                    <text x="258" y="261" fill="#a1a1aa" font-size="10">Hlavný najúspešnejší kanál</text>
+                  </g>
+
+                  <!-- Node 3: BossinBa TV -->
+                  <g class="net-node" data-node="bossinba">
+                    <rect x="528" y="114" width="204" height="82" rx="14" fill="#141a24" stroke="#3ea6ff" stroke-width="1.6"/>
+                    <text x="544" y="142" fill="#f5f5f7" font-size="14" font-weight="800">BossinBa TV</text>
+                    <text x="544" y="160" fill="#70bdff" font-size="11.5" font-weight="600">boosingbasstv • Electric Energy</text>
+                    <text x="544" y="180" fill="#a1a1aa" font-size="11">~25 % vlastná komunita (malý)</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title mb-16">Detail vybraného kanála</div>
+              <div id="nodeDossier"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Kompletná databáza kanálov</div>
+                <div class="card-subtitle">Zdroj: Vlastný výskum • YouTube Data • GrooveVortex • Game Plus 631 Corporation (+ pridaní YouTuberi)</div>
+              </div>
+              <button class="btn btn-blue btn-sm" data-jump="api">＋ Pridať ďalšieho YouTubera</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kanál / YouTuber</th>
+                    <th>Zdroj dát</th>
+                    <th>Vlastník / Sieť</th>
+                    <th>Úroveň</th>
+                    <th>Sila publika</th>
+                    <th>Odberatelia / Zhliadnutia</th>
+                    <th>Akcia</th>
+                  </tr>
+                </thead>
+                <tbody id="channelsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 4: LIVE YOUTUBE API & ADD YOUTUBER ========== -->
+        <section class="tab-panel" id="tab-api">
+          <div class="info-note mb-16">
+            <strong>Ako funguje vyhľadávanie kohokoľvek z YouTube?</strong><br />
+            V prehliadači je možné sťahovať <strong>živé oficiálne dáta priamo z YouTube</strong> (odberatelia, zhliadnutia, videá, lajky, komentáre) cez bezplatný <strong>YouTube Data API v3 kľúč</strong> (Google Cloud Console).
+            Kľúč sa ukladá iba lokálne vo vašom prehliadači. Bez API kľúča môžete nižšie kedykoľvek pridať ľubovoľného YouTubera manuálne a okamžite ho porovnať v aréne!
+          </div>
+
+          <div class="grid-2">
+            <!-- API Key + Live Channel Search -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Live YouTube Data API v3</div>
+                  <div class="card-subtitle">Vyhľadajte ľubovoľného YouTubera (napr. boosingbasstv, GrooveVortex, ktokoľvek)</div>
+                </div>
+                <span class="badge badge-gray" id="apiKeyBadge">Kľúč nezadaný</span>
+              </div>
+
+              <div class="form-field mb-16">
+                <label for="apiKeyInput">YouTube Data API v3 Key</label>
+                <div class="flex-row">
+                  <input type="password" id="apiKeyInput" placeholder="AIzaSy..." style="flex:1;" />
+                  <button class="btn btn-primary" id="saveApiKeyBtn">Uložiť</button>
+                </div>
+              </div>
+
+              <div class="form-field mb-16">
+                <label for="ytSearchInput">Vyhľadať kanál alebo @handle na YouTube</label>
+                <div class="flex-row">
+                  <input type="text" id="ytSearchInput" placeholder="napr. boosingbasstv, MrBeast, Electric Energy..." style="flex:1;" />
+                  <button class="btn btn-blue" id="ytSearchBtn">🔍 Hľadať</button>
+                </div>
+              </div>
+
+              <div class="api-result-grid" id="apiChannelResults"></div>
+            </div>
+
+            <!-- Live Video Stats Lookup -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Dáta priamo z videí (Video API)</div>
+                  <div class="card-subtitle">Zadajte link na YouTube video alebo Video ID pre získanie štatistík</div>
+                </div>
+                <span class="badge badge-red">videos endpoint</span>
+              </div>
+
+              <div class="form-field mb-16">
+                <label for="ytVideoInput">URL videa alebo Video ID</label>
+                <div class="flex-row">
+                  <input type="text" id="ytVideoInput" placeholder="https://www.youtube.com/watch?v=... alebo dQw4w9WgXcQ" style="flex:1;" />
+                  <button class="btn btn-primary" id="ytVideoBtn">Analyzovať video</button>
+                </div>
+              </div>
+
+              <div id="apiVideoResult" class="muted">
+                Tu sa zobrazia presné dáta z videa: počet zhliadnutí, lajkov, komentárov, dátum vydania a názov kanála.
+              </div>
+            </div>
+          </div>
+
+          <!-- Manual Add Any YouTuber -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pridať ľubovoľného YouTubera (bez nutnosti API)</div>
+                <div class="card-subtitle">Ideálne pre vlastný výskum — pridaný kanál sa hneď objaví v grafoch, tabuľke aj v porovnaní s Asistentom</div>
+              </div>
+            </div>
+            <form id="manualChannelForm">
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="mName">Názov kanála *</label>
+                  <input type="text" id="mName" required placeholder="napr. Duklock, boosingbasstv, Moje Studio..." />
+                </div>
+                <div class="form-field">
+                  <label for="mOwner">Vlastník / Sieť / Alias</label>
+                  <input type="text" id="mOwner" placeholder="napr. Nezávislý kanál" />
+                </div>
+                <div class="form-field">
+                  <label for="mLevel">Úroveň (Level)</label>
+                  <input type="number" id="mLevel" min="1" value="100" />
+                </div>
+                <div class="form-field">
+                  <label for="mPct">Sila publika (%) — 0 až 100</label>
+                  <input type="number" id="mPct" min="0" max="100" value="50" />
+                </div>
+                <div class="form-field">
+                  <label for="mSubs">Odhad odberateľov / fanúšikov</label>
+                  <input type="number" id="mSubs" min="0" value="1000" />
+                </div>
+                <div class="form-field">
+                  <label for="mViews">Odhad celkových zhliadnutí</label>
+                  <input type="number" id="mViews" min="0" value="50000" />
+                </div>
+              </div>
+              <div class="form-field mt-12">
+                <label for="mNotes">Poznámka z výskumu</label>
+                <input type="text" id="mNotes" placeholder="napr. Aktívny herný kanál s rastúcou komunitou..." />
+              </div>
+              <div class="mt-12 flex-row">
+                <button type="submit" class="btn btn-primary">＋ Pridať do databázy &amp; porovnania</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ========== TAB 5: SETTINGS & EXPORT ========== -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title mb-16">Správa dát &amp; export</div>
+              <p class="muted mb-16">
+                Všetky zmeny, pridaní YouTuberi a API kľúč sa ukladajú bezpečne do lokálneho úložiska vášho prehliadača (<code>localStorage</code>).
+              </p>
+              <div class="flex-row">
+                <button class="btn btn-blue" id="exportJsonBtn">⬇ Exportovať databázu (JSON)</button>
+                <button class="btn" id="replayIntroBtn2">▶ Prehrať YouTube Studio Intro</button>
+                <button class="btn" id="clearApiKeyBtn">🗑 Vymazať API kľúč</button>
+                <button class="btn btn-primary" id="resetDataBtn">↺ Obnoviť pôvodný výskum</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title mb-16">O databáze</div>
+              <p class="assistant-text">
+                Tento interaktívny YouTube Studio dashboard spája dáta vlastného výskumu spoločnosti <strong>Game Plus 631 Corporation</strong> a <strong>GrooveVortex</strong>
+                (sieť <strong>Kristiána Starečka</strong>) s možnosťou živého porovnania akéhokoľvek verejného YouTube kanála alebo videa cez oficiálne <strong>YouTube Data API v3</strong>.
+              </p>
+              <div class="flex-row mt-12">
+                <span class="badge badge-red">Dark Studio UI</span>
+                <span class="badge badge-blue">Žiadne externé závislosti</span>
+                <span class="badge badge-green">Responzívny dizajn</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_CHANNELS_KEY = "yt_studio_research_channels_v1";
+      const STORAGE_API_KEY = "yt_studio_api_key_v1";
+
+      // Predvolené dáta presne podľa výskumu používateľa
+      const DEFAULT_CHANNELS = [
+        {
+          id: "groovevortex",
+          name: "GrooveVortex",
+          owner: "Kristián Stareček",
+          level: 1522,
+          audiencePct: 100,
+          subscribers: null, // Vlastný výskum používa úroveň & %
+          views: null,
+          source: "research",
+          color: "#ff0033",
+          status: "Aktívny hlavný kanál (#1)",
+          notes: "Najvyšší celkový úspech zo všetkých sledovaných kanálov na úrovni 1522. Podporený kanálom Kráľ hororoviek v rámci siete Kristiána Starečka (databáza YouTube, GrooveVortex a Game Plus 631 Corporation).",
+          locked: true
+        },
+        {
+          id: "kral",
+          name: "Kráľ hororoviek",
+          owner: "Kristián Stareček",
+          level: 180,
+          audiencePct: 99,
+          subscribers: null,
+          views: null,
+          source: "research",
+          color: "#f5b942",
+          status: "Staré zablokované kanály (Legacy)",
+          notes: "99 % z úrovne 180 — najväčšie publikum zo starých zablokovaných kanálov. Nedávno podporil GrooveVortex aj súpera BossinBa TV (boosingbasstv).",
+          locked: true
+        },
+        {
+          id: "bossinba",
+          name: "BossinBa TV (boosingbasstv / Electric Energy)",
+          owner: "Súper • Electric Energy",
+          level: 45,
+          audiencePct: 25,
+          subscribers: null,
+          views: null,
+          source: "research",
+          color: "#3ea6ff",
+          status: "Malý kanál (štandardná komunita ~25 %)",
+          notes: "Okolo 25 % štatistiky vlastnej komunity. Väčšina jeho publika z kanála Electric Energy pochádza z podpory a cudzieho publika kanálov Kráľ hororoviek a GrooveVortex. Stále malý kanál s nižším úspechom.",
+          locked: true
+        }
+      ];
+
+      let channels = loadChannels();
+      let apiKey = localStorage.getItem(STORAGE_API_KEY) || "";
+      let activeChartMetric = "audiencePct";
+      let selectedNodeId = "groovevortex";
+
+      // ================= HELPERS =================
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatNum(num) {
+        if (num === null || num === undefined || Number.isNaN(Number(num))) return "—";
+        return Number(num).toLocaleString("sk-SK");
+      }
+
+      function formatCompact(num) {
+        if (num === null || num === undefined) return "—";
+        const n = Number(num);
+        if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(2) + " mld.";
+        if (n >= 1_000_000) return (n / 1_000_000).toFixed(2) + " mil.";
+        if (n >= 1_000) return (n / 1_000).toFixed(1) + " tis.";
+        return String(n);
+      }
+
+      function initials(name) {
+        return String(name || "?")
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map(w => w[0].toUpperCase())
+          .join("");
+      }
+
+      function showToast(msg, isError = false) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.toggle("error", isError);
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 3400);
+      }
+
+      function loadChannels() {
+        try {
+          const raw = localStorage.getItem(STORAGE_CHANNELS_KEY);
+          if (!raw) return structuredClone(DEFAULT_CHANNELS);
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        } catch (_) {}
+        return structuredClone(DEFAULT_CHANNELS);
+      }
+
+      function saveChannels() {
+        localStorage.setItem(STORAGE_CHANNELS_KEY, JSON.stringify(channels));
+      }
+
+      // ================= INTRO =================
+      const introOverlay = document.getElementById("introOverlay");
+      let introTimer = null;
+
+      function hideIntro() {
+        introOverlay.classList.add("hidden");
+        clearTimeout(introTimer);
+      }
+
+      function playIntro() {
+        const bar = document.getElementById("introProgressBar");
+        introOverlay.classList.remove("hidden");
+        bar.style.animation = "none";
+        void bar.offsetWidth;
+        bar.style.animation = "loadBar 2.5s ease-in-out forwards";
+        clearTimeout(introTimer);
+        introTimer = setTimeout(hideIntro, 2750);
+      }
+
+      document.getElementById("skipIntroBtn").addEventListener("click", hideIntro);
+      document.getElementById("replayIntroBtn").addEventListener("click", playIntro);
+      document.getElementById("replayIntroBtn2").addEventListener("click", playIntro);
+      introTimer = setTimeout(hideIntro, 2750);
+
+      // ================= NAVIGATION =================
+      const TAB_TITLES = {
+        overview: "Prehľad štatistík kanála",
+        compare: "Porovnanie & Asistent hodnotenia",
+        network: "Mapa vzťahov & Databáza výskumu",
+        api: "Live YouTube API & Dáta z videí",
+        settings: "Nastavenia & Export databázy"
+      };
+
+      function switchTab(tabId) {
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === tabId);
+        });
+        document.querySelectorAll(".tab-panel").forEach(panel => {
+          panel.classList.toggle("active", panel.id === `tab-${tabId}`);
+        });
+        document.getElementById("pageTitle").textContent = TAB_TITLES[tabId] || "YouTube Studio";
+        document.getElementById("sidebar").classList.remove("open");
+      }
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+      document.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.jump));
+      });
+      document.getElementById("menuToggle").addEventListener("click", () => {
+        document.getElementById("sidebar").classList.toggle("open");
+      });
+
+      // ================= CHARTS (Pure SVG) =================
+      function renderMainBarChart() {
+        const container = document.getElementById("mainBarChart");
+        const metric = activeChartMetric;
+        const maxVal = metric === "audiencePct"
+          ? 100
+          : Math.max(...channels.map(c => Number(c.level) || 0), 100);
+
+        const width = 680;
+        const height = Math.max(270, channels.length * 58 + 56);
+        const padLeft = 175;
+        const padRight = 85;
+        const plotW = width - padLeft - padRight;
+
+        const rows = channels.map((c, idx) => {
+          const val = metric === "audiencePct" ? (Number(c.audiencePct) || 0) : (Number(c.level) || 0);
+          const barW = Math.max(6, (val / maxVal) * plotW);
+          const y = 34 + idx * 58;
+          const shortName = c.name.length > 21 ? c.name.slice(0, 20) + "…" : c.name;
+          const labelVal = metric === "audiencePct" ? `${val} %` : `Úr. ${formatNum(val)}`;
+          const fill = c.color || "#3ea6ff";
+
+          return `
+            <g>
+              <text x="${padLeft - 14}" y="${y + 22}" fill="#e4e4e7" font-size="13" font-weight="600" text-anchor="end">${escapeHtml(shortName)}</text>
+              <rect x="${padLeft}" y="${y + 6}" width="${plotW}" height="24" rx="8" fill="rgba(255,255,255,0.06)"/>
+              <rect x="${padLeft}" y="${y + 6}" width="${barW}" height="24" rx="8" fill="${escapeHtml(fill)}">
+                <animate attributeName="width" from="0" to="${barW}" dur="0.7s" fill="freeze"/>
+              </rect>
+              <text x="${padLeft + plotW + 12}" y="${y + 23}" fill="#ffffff" font-size="13" font-weight="800">${escapeHtml(labelVal)}</text>
+            </g>
+          `;
+        }).join("");
+
+        const gridTicks = [0, 0.25, 0.5, 0.75, 1].map(t => {
+          const x = padLeft + plotW * t;
+          const tickLabel = metric === "audiencePct" ? `${Math.round(t * 100)}%` : Math.round(t * maxVal);
+          return `
+            <line x1="${x}" y1="22" x2="${x}" y2="${height - 26}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+            <text x="${x}" y="${height - 8}" fill="#71717a" font-size="11" text-anchor="middle">${tickLabel}</text>
+          `;
+        }).join("");
+
+        container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet">${gridTicks}${rows}</svg>`;
+      }
+
+      function renderOverlapDonut() {
+        const container = document.getElementById("overlapDonut");
+        const data = [
+          { val: 42, color: "#f5b942" },
+          { val: 33, color: "#ff0033" },
+          { val: 25, color: "#3ea6ff" }
+        ];
+        const r = 74;
+        const circ = 2 * Math.PI * r;
+        let offset = 0;
+
+        const arcs = data.map(d => {
+          const len = (d.val / 100) * circ;
+          const html = `<circle cx="105" cy="105" r="${r}" fill="none" stroke="${d.color}" stroke-width="24"
+            stroke-dasharray="${len - 3} ${circ - len + 3}" stroke-dashoffset="${-offset}"
+            transform="rotate(-90 105 105)" stroke-linecap="butt"/>`;
+          offset += len;
+          return html;
+        }).join("");
+
+        container.innerHTML = `
+          <svg viewBox="0 0 210 210" width="210" height="210">
+            <circle cx="105" cy="105" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="24"/>
+            ${arcs}
+            <text x="105" y="99" fill="#ffffff" font-size="24" font-weight="800" text-anchor="middle">75 %</text>
+            <text x="105" y="119" fill="#a1a1aa" font-size="11" text-anchor="middle">cudzie publikum</text>
+            <text x="105" y="135" fill="#70bdff" font-size="11" font-weight="700" text-anchor="middle">25 % vlastné</text>
+          </svg>
+        `;
+      }
+
+      function renderTrendLineChart() {
+        const container = document.getElementById("trendLineChart");
+        const w = 620, h = 240;
+        const padL = 42, padR = 20, padT = 22, padB = 34;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const gv = [38, 45, 52, 60, 68, 76, 84, 89, 93, 96, 98, 100];
+        const kral = [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99];
+        const boss = [8, 10, 11, 13, 15, 16, 18, 20, 22, 24, 25, 25];
+
+        const makePath = arr => arr.map((v, i) => {
+          const x = padL + (i / (arr.length - 1)) * plotW;
+          const y = padT + (1 - v / 100) * plotH;
+          return `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+        }).join(" ");
+
+        const gvArea = `${makePath(gv)} L ${padL + plotW} ${padT + plotH} L ${padL} ${padT + plotH} Z`;
+        const grid = [0, 25, 50, 75, 100].map(v => {
+          const y = padT + (1 - v / 100) * plotH;
+          return `
+            <line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="rgba(255,255,255,0.06)"/>
+            <text x="${padL - 8}" y="${y + 4}" fill="#71717a" font-size="11" text-anchor="end">${v}%</text>
+          `;
+        }).join("");
+
+        const xLabels = ["F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","Teraz"].map((lbl, i) => {
+          const x = padL + (i / 11) * plotW;
+          return `<text x="${x}" y="${h - 10}" fill="#71717a" font-size="10.5" text-anchor="middle">${lbl}</text>`;
+        }).join("");
+
+        container.innerHTML = `
+          <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="gvGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff0033" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#ff0033" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            ${grid}
+            ${xLabels}
+            <path d="${gvArea}" fill="url(#gvGrad)"/>
+            <path d="${makePath(kral)}" fill="none" stroke="#f5b942" stroke-width="2.2" stroke-dasharray="5 5"/>
+            <path d="${makePath(gv)}" fill="none" stroke="#ff0033" stroke-width="3"/>
+            <path d="${makePath(boss)}" fill="none" stroke="#3ea6ff" stroke-width="2.5"/>
+          </svg>
+          <div class="flex-row" style="margin-top:8px;font-size:12px;color:#a1a1aa;">
+            <span><strong style="color:#ff0033;">━</strong> GrooveVortex</span>
+            <span><strong style="color:#f5b942;">┅</strong> Kráľ hororoviek (99% / Úr.180)</span>
+            <span><strong style="color:#3ea6ff;">━</strong> BossinBa TV (~25%)</span>
+          </div>
+        `;
+      }
+
+      document.querySelectorAll("#chartMetricToggle .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#chartMetricToggle .seg-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeChartMetric = btn.dataset.metric;
+          renderMainBarChart();
+        });
+      });
+
+      // ================= NETWORK DOSSIER =================
+      function renderNodeDossier(id) {
+        selectedNodeId = id;
+        const c = channels.find(x => x.id === id) || channels[0];
+        const el = document.getElementById("nodeDossier");
+        el.innerHTML = `
+          <div class="flex-row mb-16">
+            <div class="mini-avatar" style="width:48px;height:48px;font-size:16px;border-color:${escapeHtml(c.color || '#ff0033')};">
+              ${c.avatar ? `<img src="${escapeHtml(c.avatar)}" alt="">` : escapeHtml(initials(c.name))}
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;">${escapeHtml(c.name)}</div>
+              <div class="muted">${escapeHtml(c.owner || "Neznáma sieť")}</div>
+            </div>
+          </div>
+          <div class="flex-row mb-16">
+            <span class="badge badge-red">Úroveň ${formatNum(c.level)}</span>
+            <span class="badge badge-blue">Publikum ${escapeHtml(c.audiencePct)} %</span>
+            <span class="badge badge-gray">${escapeHtml(c.status || "Kanál")}</span>
+          </div>
+          <p class="assistant-text mb-16">${escapeHtml(c.notes || "Bez dodatočnej poznámky.")}</p>
+          <button class="btn btn-primary btn-sm" id="dossierCompareBtn">Porovnať tento kanál v aréne →</button>
+        `;
+        document.getElementById("dossierCompareBtn").addEventListener("click", () => {
+          document.getElementById("selectA").value = c.id;
+          renderComparison();
+          switchTab("compare");
+        });
+      }
+
+      document.querySelectorAll(".net-node").forEach(node => {
+        node.addEventListener("click", () => renderNodeDossier(node.dataset.node));
+      });
+
+      // ================= TABLE =================
+      function renderChannelsTable() {
+        const tbody = document.getElementById("channelsTableBody");
+        tbody.innerHTML = channels.map(c => {
+          const sourceBadge = c.source === "api"
+            ? `<span class="badge badge-green">Live API</span>`
+            : c.source === "manual"
+              ? `<span class="badge badge-blue">Manuálny</span>`
+              : `<span class="badge badge-red">Výskum</span>`;
+
+          const statsText = (c.subscribers !== null || c.views !== null)
+            ? `${formatCompact(c.subscribers)} odb. / ${formatCompact(c.views)} zhl.`
+            : `<span class="muted">Podľa úrovne</span>`;
+
+          return `
+            <tr>
+              <td>
+                <div class="channel-cell">
+                  <div class="mini-avatar" style="border-color:${escapeHtml(c.color || '#3ea6ff')}">
+                    ${c.avatar ? `<img src="${escapeHtml(c.avatar)}" alt="">` : escapeHtml(initials(c.name))}
+                  </div>
+                  <div>
+                    <div style="font-weight:700;">${escapeHtml(c.name)}</div>
+                    <div style="font-size:11.5px;color:#71717a;">${escapeHtml(c.status || "")}</div>
+                  </div>
+                </div>
+              </td>
+              <td>${sourceBadge}</td>
+              <td>${escapeHtml(c.owner || "—")}</td>
+              <td><strong>${formatNum(c.level)}</strong></td>
+              <td>
+                <span style="font-weight:700;color:${escapeHtml(c.color || '#fff')}">${escapeHtml(c.audiencePct)} %</span>
+              </td>
+              <td>${statsText}</td>
+              <td>
+                <div class="flex-row">
+                  <button class="btn btn-sm" data-compare-id="${escapeHtml(c.id)}">Porovnať</button>
+                  ${c.locked ? "" : `<button class="btn btn-sm" data-delete-id="${escapeHtml(c.id)}" title="Odstrániť">✕</button>`}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        tbody.querySelectorAll("[data-compare-id]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            document.getElementById("selectA").value = btn.dataset.compareId;
+            renderComparison();
+            switchTab("compare");
+          });
+        });
+
+        tbody.querySelectorAll("[data-delete-id]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.deleteId;
+            channels = channels.filter(c => c.id !== id);
+            saveChannels();
+            refreshAll();
+            showToast("Kanál bol odstránený z databázy.");
+          });
+        });
+      }
+
+      // ================= COMPARATOR & ASSISTANT =================
+      function populateSelectors() {
+        const selA = document.getElementById("selectA");
+        const selB = document.getElementById("selectB");
+        const prevA = selA.value || "groovevortex";
+        const prevB = selB.value || "bossinba";
+
+        const opts = channels.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+        selA.innerHTML = opts;
+        selB.innerHTML = opts;
+
+        selA.value = channels.some(c => c.id === prevA) ? prevA : channels[0].id;
+        selB.value = channels.some(c => c.id === prevB) ? prevB : (channels[2]?.id || channels[0].id);
+      }
+
+      function computeScore(c) {
+        const levelNorm = Math.min(100, (Number(c.level) || 0) / 16);
+        const pctNorm = Number(c.audiencePct) || 0;
+        const subsBonus = c.subscribers ? Math.min(40, Math.log10(c.subscribers + 1) * 6) : 0;
+        return +(pctNorm * 0.52 + levelNorm * 0.38 + subsBonus).toFixed(1);
+      }
+
+      let lastCompare = null;
+
+      function renderComparison() {
+        const a = channels.find(c => c.id === document.getElementById("selectA").value) || channels[0];
+        const b = channels.find(c => c.id === document.getElementById("selectB").value) || channels[0];
+
+        document.getElementById("metaA").innerHTML = `
+          <span class="badge badge-red">Úroveň ${formatNum(a.level)}</span>
+          <span class="badge badge-gray">${escapeHtml(a.audiencePct)} %</span>
+          ${a.subscribers !== null ? `<span class="badge badge-green">${formatCompact(a.subscribers)} odb.</span>` : ""}
+        `;
+        document.getElementById("metaB").innerHTML = `
+          <span class="badge badge-blue">Úroveň ${formatNum(b.level)}</span>
+          <span class="badge badge-gray">${escapeHtml(b.audiencePct)} %</span>
+          ${b.subscribers !== null ? `<span class="badge badge-green">${formatCompact(b.subscribers)} odb.</span>` : ""}
+        `;
+
+        const scoreA = computeScore(a);
+        const scoreB = computeScore(b);
+
+        const metrics = [
+          {
+            label: "Celkové skóre Asistenta",
+            va: scoreA, vb: scoreB,
+            fmtA: `${scoreA} b.`, fmtB: `${scoreB} b.`,
+            max: Math.max(scoreA, scoreB, 100)
+          },
+          {
+            label: "Úroveň kanála (Level)",
+            va: Number(a.level) || 0, vb: Number(b.level) || 0,
+            fmtA: `Úr. ${formatNum(a.level)}`, fmtB: `Úr. ${formatNum(b.level)}`,
+            max: Math.max(Number(a.level) || 0, Number(b.level) || 0, 100)
+          },
+          {
+            label: "Sila publika & lojalita (%)",
+            va: Number(a.audiencePct) || 0, vb: Number(b.audiencePct) || 0,
+            fmtA: `${a.audiencePct} %`, fmtB: `${b.audiencePct} %`,
+            max: 100
+          }
+        ];
+
+        if (a.subscribers !== null || b.subscribers !== null) {
+          const sa = Number(a.subscribers) || 0;
+          const sb = Number(b.subscribers) || 0;
+          metrics.push({
+            label: "Odberatelia / Fanúšikovia",
+            va: sa, vb: sb,
+            fmtA: formatCompact(a.subscribers), fmtB: formatCompact(b.subscribers),
+            max: Math.max(sa, sb, 1)
+          });
+        }
+        if (a.views !== null || b.views !== null) {
+          const va = Number(a.views) || 0;
+          const vb = Number(b.views) || 0;
+          metrics.push({
+            label: "Celkové zhliadnutia",
+            va: va, vb: vb,
+            fmtA: formatCompact(a.views), fmtB: formatCompact(b.views),
+            max: Math.max(va, vb, 1)
+          });
+        }
+
+        document.getElementById("compareBarsContainer").innerHTML = metrics.map(m => {
+          const pa = Math.min(100, (m.va / m.max) * 100);
+          const pb = Math.min(100, (m.vb / m.max) * 100);
+          return `
+            <div class="compare-row">
+              <div class="compare-row-top">
+                <span class="compare-val" style="color:#ff5c7c;">${escapeHtml(m.fmtA)}</span>
+                <span class="compare-label">${escapeHtml(m.label)}</span>
+                <span class="compare-val right" style="color:#70bdff;">${escapeHtml(m.fmtB)}</span>
+              </div>
+              <div class="dual-bar">
+                <div class="bar-half left"><div class="bar-inner" style="width:${pa}%;background:var(--yt-red);"></div></div>
+                <div class="bar-half"><div class="bar-inner" style="width:${pb}%;background:var(--yt-blue);"></div></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const winner = a.id === b.id ? null : (scoreA >= scoreB ? a : b);
+        const loser = a.id === b.id ? null : (winner.id === a.id ? b : a);
+        const diff = Math.abs(scoreA - scoreB).toFixed(1);
+        lastCompare = { a, b, scoreA, scoreB, winner, loser, diff };
+
+        const verdictBox = document.getElementById("assistantVerdictBox");
+        if (!winner) {
+          verdictBox.innerHTML = `<div class="assistant-text">Vybrali ste rovnaký kanál na oboch stranách. Zvoľte dvoch rôznych YouTuberov pre vyhodnotenie víťaza.</div>`;
+        } else {
+          const biggerFans = (a.subscribers !== null && b.subscribers !== null)
+            ? (a.subscribers >= b.subscribers ? a.name : b.name)
+            : (a.audiencePct >= b.audiencePct ? a.name : b.name);
+
+          verdictBox.innerHTML = `
+            <div class="winner-banner">
+              <div>
+                <div style="font-size:11px;color:#56d66d;text-transform:uppercase;font-weight:700;">Víťaz duelu • Náskok +${diff} bodov</div>
+                <div style="font-size:21px;font-weight:800;">🏆 ${escapeHtml(winner.name)}</div>
+              </div>
+              <span class="badge badge-green">Silnejšie publikum: ${escapeHtml(biggerFans)}</span>
+            </div>
+            <p class="assistant-text">
+              Asistent vyhodnotil ako víťaza kanál <strong>${escapeHtml(winner.name)}</strong> (skóre <strong>${winner.id === a.id ? scoreA : scoreB} b.</strong>) pred kanálom <strong>${escapeHtml(loser.name)}</strong> (<strong>${loser.id === a.id ? scoreA : scoreB} b.</strong>).
+              Rozdiel úrovní je <strong>${formatNum(Math.abs((Number(winner.level) || 0) - (Number(loser.level) || 0)))}</strong> levelov a rozdiel sily publika je <strong>${Math.abs((Number(winner.audiencePct) || 0) - (Number(loser.audiencePct) || 0))} %</strong>.
+              ${winner.id === "groovevortex" ? "GrooveVortex si drží absolútnu dominanciu v rámci výskumu Game Plus 631 Corporation." : ""}
+              ${(a.id === "bossinba" || b.id === "bossinba") ? " Poznámka: BossinBa TV (boosingbasstv / Electric Energy) čerpá väčšinu svojho publika z podpory od Kráľa hororoviek a GrooveVortex." : ""}
+            </p>
+          `;
+        }
+        document.getElementById("assistantReplyBox").style.display = "none";
+      }
+
+      document.getElementById("selectA").addEventListener("change", renderComparison);
+      document.getElementById("selectB").addEventListener("change", renderComparison);
+      document.getElementById("swapBtn").addEventListener("click", () => {
+        const sA = document.getElementById("selectA");
+        const sB = document.getElementById("selectB");
+        const tmp = sA.value;
+        sA.value = sB.value;
+        sB.value = tmp;
+        renderComparison();
+      });
+
+      document.querySelectorAll("[data-ask]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!lastCompare) return;
+          const { a, b, winner, loser, diff } = lastCompare;
+          const box = document.getElementById("assistantReplyBox");
+          const q = btn.dataset.ask;
+          let text = "";
+
+          if (q === "winner") {
+            text = winner
+              ? `Víťazom je <strong>${escapeHtml(winner.name)}</strong> s náskokom <strong>+${diff} b.</strong>. Asistent kombinuje silu publika (52 %), úroveň kanála (38 %) a bonus za reálny počet odberateľov z YouTube API.`
+              : "Najprv vyberte dvoch odlišných YouTuberov.";
+          } else if (q === "fans") {
+            const top = (a.audiencePct >= b.audiencePct) ? a : b;
+            text = `Vyššiu koncentráciu publika a fanúšikov má <strong>${escapeHtml(top.name)}</strong> (${top.audiencePct} %${top.subscribers ? `, ${formatNum(top.subscribers)} odberateľov` : ""}). V celom výskume je na špičke <strong>GrooveVortex</strong> (úroveň 1522) a historicky zo starých zablokovaných kanálov <strong>Kráľ hororoviek</strong> (99 % z úrovne 180).`;
+          } else if (q === "overlap") {
+            text = `Podľa vlastného výskumu <strong>Kráľ hororoviek</strong> nedávno podporil tak <strong>GrooveVortex</strong> (obaja patria pod Kristiána Starečka), ako aj kanál <strong>BossinBa TV / boosingbasstv (Electric Energy)</strong>. Preto väčšina divákov BossinBa TV (~75 %) pochádza z publika týchto dvoch kanálov a vlastná komunita tvorí približne <strong>25 %</strong>.`;
+          } else if (q === "level") {
+            text = `<strong>Úroveň 180</strong> označuje vrcholnú kategóriu starých zablokovaných kanálov (Kráľ hororoviek v nej drží 99 %). <strong>Úroveň 1522</strong> predstavuje najvyšší kombinovaný úspech kanála <strong>GrooveVortex</strong> v rámci databázy Game Plus 631 Corporation.`;
+          }
+          box.innerHTML = text;
+          box.style.display = "block";
+        });
+      });
+
+      // ================= LIVE YOUTUBE DATA API v3 =================
+      function updateApiStatusUI() {
+        const dot = document.getElementById("apiStatusDot");
+        const txt = document.getElementById("apiStatusText");
+        const badge = document.getElementById("apiKeyBadge");
+        const input = document.getElementById("apiKeyInput");
+        input.value = apiKey;
+
+        if (apiKey) {
+          dot.classList.remove("amber");
+          txt.textContent = "YouTube API pripojené";
+          badge.className = "badge badge-green";
+          badge.textContent = "API kľúč uložený";
+        } else {
+          dot.classList.add("amber");
+          txt.textContent = "Vlastný výskum aktívny";
+          badge.className = "badge badge-gray";
+          badge.textContent = "Kľúč nezadaný";
+        }
+      }
+
+      document.getElementById("saveApiKeyBtn").addEventListener("click", () => {
+        apiKey = document.getElementById("apiKeyInput").value.trim();
+        localStorage.setItem(STORAGE_API_KEY, apiKey);
+        updateApiStatusUI();
+        showToast(apiKey ? "YouTube Data API v3 kľúč bol uložený." : "API kľúč bol vymazaný.");
+      });
+
+      async function searchYouTubeChannels() {
+        const q = document.getElementById("ytSearchInput").value.trim();
+        const container = document.getElementById("apiChannelResults");
+        if (!apiKey) {
+          showToast("Najprv zadajte YouTube Data API v3 kľúč alebo použite manuálne pridanie nižšie.", true);
+          return;
+        }
+        if (!q) {
+          showToast("Zadajte názov kanála alebo @handle.", true);
+          return;
+        }
+        container.innerHTML = `<div class="muted">Načítavam živé dáta z YouTube...</div>`;
+        try {
+          const searchRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=6&q=${encodeURIComponent(q)}&key=${encodeURIComponent(apiKey)}`);
+          const searchData = await searchRes.json();
+          if (searchData.error) throw new Error(searchData.error.message);
+
+          const ids = (searchData.items || []).map(i => i.id?.channelId).filter(Boolean);
+          if (!ids.length) {
+            container.innerHTML = `<div class="muted">Žiadny YouTube kanál pre „${escapeHtml(q)}“ nebol nájdený.</div>`;
+            return;
+          }
+
+          const chRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${encodeURIComponent(ids.join(","))}&key=${encodeURIComponent(apiKey)}`);
+          const chData = await chRes.json();
+          if (chData.error) throw new Error(chData.error.message);
+
+          const items = chData.items || [];
+          container.innerHTML = items.map((ch, idx) => {
+            const subs = Number(ch.statistics?.subscriberCount || 0);
+            const views = Number(ch.statistics?.viewCount || 0);
+            const vids = Number(ch.statistics?.videoCount || 0);
+            const thumb = ch.snippet?.thumbnails?.medium?.url || ch.snippet?.thumbnails?.default?.url || "";
+            return `
+              <div class="api-channel-card">
+                <div class="channel-cell">
+                  <div class="mini-avatar" style="width:44px;height:44px;">
+                    ${thumb ? `<img src="${escapeHtml(thumb)}" alt="">` : escapeHtml(initials(ch.snippet?.title))}
+                  </div>
+                  <div style="min-width:0;">
+                    <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ch.snippet?.title)}</div>
+                    <div style="font-size:12px;color:#71717a;">${escapeHtml(ch.snippet?.customUrl || ch.id)}</div>
+                  </div>
+                </div>
+                <div style="font-size:12.5px;color:#d4d4d8;line-height:1.6;">
+                  Odberatelia: <strong>${formatNum(subs)}</strong><br/>
+                  Zhliadnutia: <strong>${formatNum(views)}</strong><br/>
+                  Videá: <strong>${formatNum(vids)}</strong>
+                </div>
+                <button class="btn btn-primary btn-sm" data-add-api="${idx}">＋ Pridať do porovnania</button>
+              </div>
+            `;
+          }).join("");
+
+          container.querySelectorAll("[data-add-api]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const ch = items[Number(btn.dataset.addApi)];
+              const subs = Number(ch.statistics?.subscriberCount || 0);
+              const views = Number(ch.statistics?.viewCount || 0);
+              const vids = Number(ch.statistics?.videoCount || 0);
+              const computedLevel = Math.max(10, Math.round(Math.log10(subs + 10) * 180 + Math.log10(views + 10) * 40));
+              const computedPct = Math.min(100, Math.max(5, Math.round((Math.log10(subs + 10) / 8) * 100)));
+
+              const newCh = {
+                id: "yt_" + ch.id,
+                name: ch.snippet?.title || "YouTube Kanál",
+                owner: ch.snippet?.customUrl || "Live YouTube API",
+                level: computedLevel,
+                audiencePct: computedPct,
+                subscribers: subs,
+                views: views,
+                source: "api",
+                color: "#3ea6ff",
+                avatar: ch.snippet?.thumbnails?.default?.url || "",
+                status: `Live YouTube (${formatNum(vids)} videí)`,
+                notes: (ch.snippet?.description || "Načítané priamo z oficiálneho YouTube Data API v3.").slice(0, 220),
+                locked: false
+              };
+
+              const existingIdx = channels.findIndex(x => x.id === newCh.id);
+              if (existingIdx >= 0) channels[existingIdx] = newCh;
+              else channels.push(newCh);
+
+              saveChannels();
+              refreshAll();
+              showToast(`Kanál „${newCh.name}“ bol pridaný do porovnania!`);
+            });
+          });
+        } catch (err) {
+          container.innerHTML = `<div class="info-note" style="border-color:rgba(255,0,51,0.4);color:#ffb3c1;">Chyba YouTube API: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      document.getElementById("ytSearchBtn").addEventListener("click", searchYouTubeChannels);
+      document.getElementById("ytSearchInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); searchYouTubeChannels(); }
+      });
+
+      function extractVideoId(input) {
+        const s = input.trim();
+        const match = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+        if (match) return match[1];
+        if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+        return null;
+      }
+
+      document.getElementById("ytVideoBtn").addEventListener("click", async () => {
+        const raw = document.getElementById("ytVideoInput").value;
+        const vidId = extractVideoId(raw);
+        const box = document.getElementById("apiVideoResult");
+
+        if (!apiKey) {
+          showToast("Pre živú analýzu videa najprv uložte YouTube Data API v3 kľúč.", true);
+          return;
+        }
+        if (!vidId) {
+          showToast("Neplatný link alebo Video ID.", true);
+          return;
+        }
+        box.innerHTML = `<span class="muted">Načítavam štatistiky videa ${escapeHtml(vidId)}...</span>`;
+        try {
+          const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(vidId)}&key=${encodeURIComponent(apiKey)}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message);
+          const v = data.items?.[0];
+          if (!v) throw new Error("Video nebolo nájdené.");
+
+          const views = Number(v.statistics?.viewCount || 0);
+          const likes = Number(v.statistics?.likeCount || 0);
+          const comments = Number(v.statistics?.commentCount || 0);
+          const thumb = v.snippet?.thumbnails?.medium?.url || "";
+          const published = (v.snippet?.publishedAt || "").slice(0, 10);
+
+          box.innerHTML = `
+            <div class="api-channel-card">
+              ${thumb ? `<img src="${escapeHtml(thumb)}" alt="" style="width:100%;border-radius:10px;max-height:180px;object-fit:cover;">` : ""}
+              <div style="font-weight:800;font-size:15px;">${escapeHtml(v.snippet?.title)}</div>
+              <div class="muted">Kanál: <strong>${escapeHtml(v.snippet?.channelTitle)}</strong> • Vydané: ${escapeHtml(published)}</div>
+              <div class="flex-row">
+                <span class="badge badge-red">👁 ${formatNum(views)} zhliadnutí</span>
+                <span class="badge badge-green">👍 ${formatNum(likes)} lajkov</span>
+                <span class="badge badge-blue">💬 ${formatNum(comments)} komentárov</span>
+              </div>
+              <button class="btn btn-blue btn-sm" id="searchFromVideoBtn">Vyhľadať celý kanál „${escapeHtml(v.snippet?.channelTitle)}“</button>
+            </div>
+          `;
+          document.getElementById("searchFromVideoBtn").addEventListener("click", () => {
+            document.getElementById("ytSearchInput").value = v.snippet?.channelTitle || "";
+            searchYouTubeChannels();
+          });
+        } catch (err) {
+          box.innerHTML = `<div class="info-note" style="border-color:rgba(255,0,51,0.4);color:#ffb3c1;">Chyba: ${escapeHtml(err.message)}</div>`;
+        }
+      });
+
+      // ================= MANUAL ADD YOUTUBER =================
+      document.getElementById("manualChannelForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const name = document.getElementById("mName").value.trim();
+        if (!name) return;
+
+        const newCh = {
+          id: "custom_" + Date.now(),
+          name,
+          owner: document.getElementById("mOwner").value.trim() || "Vlastný vstup",
+          level: Math.max(1, Number(document.getElementById("mLevel").value) || 1),
+          audiencePct: Math.min(100, Math.max(0, Number(document.getElementById("mPct").value) || 0)),
+          subscribers: Number(document.getElementById("mSubs").value) || 0,
+          views: Number(document.getElementById("mViews").value) || 0,
+          source: "manual",
+          color: "#2ba640",
+          status: "Manuálne pridaný YouTuber",
+          notes: document.getElementById("mNotes").value.trim() || "Pridané cez formulár vlastného výskumu.",
+          locked: false
+        };
+
+        channels.push(newCh);
+        saveChannels();
+        e.target.reset();
+        refreshAll();
+        showToast(`Kanál „${newCh.name}“ pridaný! Môžete ho porovnať v aréne.`);
+      });
+
+      // ================= SETTINGS =================
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), source: "YouTube • GrooveVortex • Game Plus 631 Corporation", channels }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "youtube-studio-vyskum.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Databáza exportovaná do JSON.");
+      });
+
+      document.getElementById("clearApiKeyBtn").addEventListener("click", () => {
+        apiKey = "";
+        localStorage.removeItem(STORAGE_API_KEY);
+        updateApiStatusUI();
+        showToast("YouTube API kľúč bol vymazaný.");
+      });
+
+      document.getElementById("resetDataBtn").addEventListener("click", () => {
+        channels = structuredClone(DEFAULT_CHANNELS);
+        saveChannels();
+        refreshAll();
+        showToast("Pôvodný výskum bol obnovený.");
+      });
+
+      // ================= INIT & REFRESH =================
+      function refreshAll() {
+        document.getElementById("totalChannelsKpi").textContent = channels.length;
+        renderMainBarChart();
+        renderOverlapDonut();
+        renderTrendLineChart();
+        renderNodeDossier(selectedNodeId);
+        renderChannelsTable();
+        populateSelectors();
+        renderComparison();
+        updateApiStatusUI();
+      }
+
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>
